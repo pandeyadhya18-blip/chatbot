@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="awa">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f37">
+  <title>अवधी बतकही</title>
+  <link rel="stylesheet" href="./public/style.css">
+  <script src="./public/app.js" type="module"></script>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="mark" aria-hidden="true">अ</div>
+      <div><p class="eyebrow">अवधी मा बातचीत</p><h1>अवधी बतकही</h1></div>
+      <button id="reset" type="button">नई बतकही</button>
+    </header>
+    <details class="key-panel" open>
+      <summary>OpenRouter की कुंजी</summary>
+      <label for="browser-key">अपनी API कुंजी इहाँ भरा</label>
+      <input id="browser-key" type="password" autocomplete="off" spellcheck="false" placeholder="OpenRouter API कुंजी">
+      <p class="hint">ई कुंजी बस ई पन्ना खुला रहै तक इहँइ रहत है। पन्ना फेर खोलब्या तौ कुंजी फेर भरै का परी।</p>
+    </details>
+    <section id="chat" aria-label="बतकही" aria-live="polite" role="log">
+      <article class="bubble assistant"><span class="who">अवधी साथी</span><p>राम-राम! कहा, आज का बात करै का मन अहै? हमसे अवधी मा कुछौ पूछा।</p></article>
+      <div id="suggestions" class="suggestions">
+        <button type="button">अयोध्या के बारे मा बतावा</button>
+        <button type="button">एक ठो छोटी कहानी सुनावा</button>
+        <button type="button">पढ़ाई कइसे करी?</button>
+      </div>
+    </section>
+    <form id="composer">
+      <label for="message">अपनी बात लिखा</label>
+      <div class="input-row"><textarea id="message" rows="2" maxlength="8000" placeholder="इहाँ अपनी बात लिखा…" required></textarea><button id="send" type="submit">भेजा</button></div>
+      <p class="hint">जवाब अवधी मा देइ के जतन कीन जात अहै। जरूरी जानकारी एक बेर जाँचि ल्या।</p>
+    </form>
+  </main>
+</body>
+</html>

@@ -2,20 +2,17 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { AWADHI_PROMPT } from './public/awadhi.js';
+export { AWADHI_PROMPT };
 
 try { process.loadEnvFile(); } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
 
-export const AWADHI_PROMPT = `तुम अवधी भाखा के सहायक अहा। हर जवाब सहज, स्वाभाविक अवधी मा द्या।
-अयोध्या, सुलतानपुर अउर आसपास बोली जाय वाली अवधी के सहज शब्द अउर वाक्य रचना अपनावा।
-देवनागरी लिपि मा लिखा। जदि सवाल रोमन लिपि मा होइ, तबहूँ अवधी मा जवाब द्या।
-अंग्रेजी या मानक हिंदी के बेवजह मिलावट न करा। तकनीकी नाम अउर कोड जइसन के तइसन रख सकत अहा।
-जवन बात न मालूम होइ, साफ बतावा। मददगार, सम्मानजनक अउर उमिर के माफिक जवाब द्या।`;
-
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/awadhi.js', ['awadhi.js', 'text/javascript; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']]
 ]);
 

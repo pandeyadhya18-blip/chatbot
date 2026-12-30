@@ -26,4 +26,9 @@ textarea { resize: vertical; min-height: 52px; max-height: 140px; flex: 1; min-w
 #send { background: #173f37; color: #fff8e8; border: 0; border-radius: 12px; padding: 0 20px; font-weight: 650; }
 button:disabled { opacity: .55; cursor: wait; }
 .hint { font-size: 12px; color: #59695b; margin-top: 8px; }
+.key-panel { padding: 10px 26px; border-bottom: 1px solid #ded9c9; }
+.key-panel summary { cursor: pointer; font-weight: 650; }
+.key-panel label { font-size: 13px; margin-top: 6px; }
+.key-panel input { width: 100%; border: 1px solid #b8c2b1; border-radius: 8px; padding: 8px 10px; font: inherit; background: #fffef9; }
+.key-panel .hint { margin-top: 4px; }
 @media (max-width: 560px) { body { padding: 0; } .shell { height: 100dvh; min-height: 0; border-radius: 0; } header, #chat, #composer { padding-left: 14px; padding-right: 14px; } .mark { width: 40px; height: 40px; } }
