@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: hinglish-chat
+    runtime: node
+    plan: free
+    buildCommand: node --version
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: z-ai/glm-5.3:free
+      - key: OPENROUTER_FALLBACK_MODEL
+        value: google/gemma-4-31b-it:free

@@ -1,17 +1,36 @@
-# अवधी बतकही
+# Hinglish Chat
 
-ई वेब चैटबॉट OpenRouter के मुफ्त मॉडल से अवधी मा बतकही करत है। जवाब देइ के बरे मॉडल का अवधी मा लिखै का निर्देश दीन्ह गा अहै। मॉडल के बोली मा कबहूँ-कभार हिंदी मिल सकत है।
+A chat app that replies in natural Roman Hinglish by default. It uses OpenRouter's free models with an automatic fallback.
 
-## चलावै के तरीका
+## Run locally
 
-Node.js 22 या ओसे नया संस्करण चाही। अलग से पैकेज लगावै के जरूरत नाहीं अहै।
+Install Node.js 22 or newer. No package installation is required.
 
-1. [OpenRouter](https://openrouter.ai/keys) पर अपनी API कुंजी बना ल्या।
-2. `.env.example` के नकल `.env` नाम से इहै फोल्डर मा रखा। ओमा `OPENROUTER_API_KEY=` के आगे अपनी कुंजी लिखा। असली कुंजी GitHub पर न चढ़ावा।
-3. ई फोल्डर खोलिके `npm start` चलावा। फेर [http://localhost:3000](http://localhost:3000) खोला।
+1. Copy `.env.example` to `.env` if you do not already have a local environment file.
+2. Set `OPENROUTER_API_KEY` in the local `.env` file.
+3. Run `node server.js` and open [localhost:3000](http://localhost:3000).
 
-`PORT` से पते के पोर्ट बदल सकत अहा। `OPENROUTER_MODEL` मा पहिले मॉडल के नाम अउर `OPENROUTER_FALLBACK_MODEL` मा दुसरके मुफ्त मॉडल के नाम रखा। दूनौ नाम के आखिर मा `:free` होइ का चाही। पहिले मॉडल से जवाब न मिलै पर OpenRouter दुसरका मॉडल अजमावत है। मुफ्त मॉडल के उपलब्धता अउर उपयोग के सीमा बदल सकत है। [OpenRouter के जानकारी](https://openrouter.ai/docs/guides/routing/model-fallbacks) देखा।
+The server reads the key from its environment or local `.env`. The browser never asks for a key.
 
-## जाँच
+## Host the live chatbot
 
-`npm test` चलावा। जाँच मा नकली जवाब इस्तेमाल होत अहैं, असली कुंजी के जरूरत नाहीं पड़त।
+GitHub Pages serves static files and cannot run the Node.js server. For live replies, deploy the web service using [Render's Blueprint](https://render.com/deploy?repo=https://github.com/pandeyadhya18-blip/chatbot), or run `node server.js` on another Node.js host.
+
+For Render, connect the repository, choose the free service if available, and provide `OPENROUTER_API_KEY` when prompted. Open the resulting `onrender.com` URL. The host needs its own environment variable because a local `.env` file is not included in the repository.
+
+Free hosting may sleep while idle. OpenRouter free models also have availability and rate limits.
+
+## Models
+
+The default primary model is `z-ai/glm-5.3:free` and the fallback is `google/gemma-4-31b-it:free`. Change `OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODEL` in the server environment if availability changes. Both IDs must end in `:free`. See [OpenRouter's fallback documentation](https://openrouter.ai/docs/guides/routing/model-fallbacks).
+
+## Features
+
+- Streaming replies, stop generation, and copy response
+- Roman Hinglish by default, with explicit language requests supported
+- Conversation context during the current page session
+- Responsive layout, keyboard controls, and code formatting
+
+## Tests
+
+Run `node --test`. Tests use mock model responses and do not require an API key.

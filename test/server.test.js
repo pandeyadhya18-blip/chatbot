@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer, AWADHI_PROMPT } from '../server.js';
+import { createServer, HINGLISH_PROMPT } from '../server.js';
 
 async function withServer(options, run) {
   const server = createServer(options);
@@ -20,14 +20,14 @@ test('serves the interface and reports missing configuration', async () => {
   });
 });
 
-test('sends only free models and the Awadhi prompt to OpenRouter', async () => {
+test('sends only free models and the Hinglish prompt to OpenRouter', async () => {
   await withServer({ env: { OPENROUTER_API_KEY: 'test-key' }, fetchImpl: async (url, options) => {
     assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
     assert.equal(options.headers.Authorization, 'Bearer test-key');
     const body = JSON.parse(options.body);
     assert.equal(body.models.length, 2);
     assert.ok(body.models.every(model => model.endsWith(':free')));
-    assert.equal(body.messages[0].content, AWADHI_PROMPT);
+    assert.equal(body.messages[0].content, HINGLISH_PROMPT);
     return new Response(JSON.stringify({ choices: [{ message: { content: 'राम-राम!' } }], model: body.models[0] }));
   } }, async base => {
     const response = await post(base, [{ role: 'user', content: 'नमस्कार' }]);
@@ -40,5 +40,28 @@ test('sends only free models and the Awadhi prompt to OpenRouter', async () => {
 test('rejects paid model configuration', async () => {
   await withServer({ env: { OPENROUTER_API_KEY: 'test-key', OPENROUTER_MODEL: 'paid-model' } }, async base => {
     assert.equal((await post(base, [{ role: 'user', content: 'राम-राम' }])).status, 503);
+  });
+});
+
+test('streams model events to the browser', async () => {
+  await withServer({ env: { OPENROUTER_API_KEY: 'test-key' }, fetchImpl: async (_url, options) => {
+    assert.equal(JSON.parse(options.body).stream, true);
+    return new Response('data: {"choices":[{"delta":{"content":"Haan!"}}]}\n\ndata: [DONE]\n\n');
+  } }, async base => {
+    const response = await fetch(base + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stream: true, messages: [{ role: 'user', content: 'Hello' }] })
+    });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/event-stream/);
+    assert.match(await response.text(), /Haan!/);
+  });
+});
+
+test('reports rejected server credentials without returning upstream details', async () => {
+  await withServer({ env: { OPENROUTER_API_KEY: 'test-key' }, fetchImpl: async () => new Response('', { status: 401 }) }, async base => {
+    const response = await post(base, [{ role: 'user', content: 'Hello' }]);
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /key accept nahi hui/);
   });
 });
