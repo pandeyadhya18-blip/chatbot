@@ -1,16 +1,28 @@
 # Hinglish Chat
 
-A chat app that replies in natural Roman Hinglish by default. It uses OpenRouter's free models with an automatic fallback.
+A chat app that replies in natural Roman Hinglish by default. On Windows it can run Qwen locally without an API key. OpenRouter's free models are an optional fallback.
+
+## Run a local model on Windows
+
+Install Node.js 22 or newer. From the repository folder, run
+
+```powershell
+.\scripts\start-local.ps1
+```
+
+The setup downloads the Windows CPU build of llama.cpp and a 2.5 GB Qwen3 4B model into `.local-ai`. The first reply may take longer while the model loads. Keep the terminal open and visit [localhost:3000](http://localhost:3000). No OpenRouter key is needed for local inference.
+
+If the model is already installed, `node server.js` starts it directly. You can also set `LOCAL_MODEL_URL` to an already-running llama.cpp server URL.
 
 ## Run locally
 
-Install Node.js 22 or newer. No package installation is required.
+For OpenRouter-only mode, install Node.js 22 or newer. No package installation is required.
 
 1. Copy `.env.example` to `.env` if you do not already have a local environment file.
 2. Set `OPENROUTER_API_KEY` in the local `.env` file.
 3. Run `node server.js` and open [localhost:3000](http://localhost:3000).
 
-The server reads the key from its environment or local `.env`. The browser never asks for a key.
+The server reads the key from its environment or local `.env`. The browser never asks for a key. When a local model is available, it is tried first.
 
 ## Host the live chatbot
 

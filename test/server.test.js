@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { createServer, HINGLISH_PROMPT } from '../server.js';
 
 async function withServer(options, run) {
@@ -64,4 +65,21 @@ test('reports rejected server credentials without returning upstream details', a
     assert.equal(response.status, 503);
     assert.match((await response.json()).error, /key accept nahi hui/);
   });
+});
+
+test('uses a local model without an OpenRouter key', async () => {
+  const health = http.createServer((_req, res) => res.end('ok'));
+  await new Promise(resolve => health.listen(0, '127.0.0.1', resolve));
+  const localUrl = 'http://127.0.0.1:' + health.address().port;
+  try {
+    await withServer({ env: {}, localUrl, fetchImpl: async (url, options) => {
+      assert.equal(url, localUrl + '/v1/chat/completions');
+      assert.equal(JSON.parse(options.body).model, 'local-qwen');
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'Haan!' } }] }));
+    } }, async base => {
+      const response = await post(base, [{ role: 'user', content: 'Hello' }]);
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).reply, 'Haan!');
+    });
+  } finally { await new Promise(resolve => health.close(resolve)); }
 });

@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { HINGLISH_PROMPT } from './public/hinglish.js';
+import { startLocalModel, waitForLocal } from './local-model.js';
 export { HINGLISH_PROMPT };
 
 try { process.loadEnvFile(); } catch (error) {
@@ -23,7 +24,7 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-export function createServer({ env = process.env, fetchImpl = fetch } = {}) {
+export function createServer({ env = process.env, fetchImpl = fetch, localUrl = env.LOCAL_MODEL_URL || null } = {}) {
   return http.createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     if (req.method === 'GET' && path === '/healthz') return json(res, 200, { ok: true });
@@ -37,9 +38,6 @@ export function createServer({ env = process.env, fetchImpl = fetch } = {}) {
     }
     if (path !== '/api/chat' || req.method !== 'POST') {
       return json(res, 404, { error: 'Page nahi mila.' });
-    }
-    if (!env.OPENROUTER_API_KEY?.trim()) {
-      return json(res, 503, { error: 'OpenRouter API key abhi set nahi hai. Server ki .env file mein key add karo.' });
     }
     let messages, stream;
     try {
@@ -60,19 +58,35 @@ export function createServer({ env = process.env, fetchImpl = fetch } = {}) {
     } catch { return json(res, 400, { error: 'Message dobara check karke bhejo.' }); }
     const models = [env.OPENROUTER_MODEL || 'z-ai/glm-5.3:free',
       env.OPENROUTER_FALLBACK_MODEL || 'google/gemma-4-31b-it:free'];
-    if (models.some(model => !model.endsWith(':free'))) {
-      return json(res, 503, { error: 'Dono models free hone chahiye.' });
-    }
     const disconnected = new AbortController();
     res.on('close', () => { if (!res.writableEnded) disconnected.abort(); });
     try {
-      const response = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY.trim()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ models: [...new Set(models)], max_tokens: 1200, stream,
-          messages: [{ role: 'system', content: HINGLISH_PROMPT }, ...messages.map(({ role, content }) => ({ role, content }))] }),
-        signal: AbortSignal.any([disconnected.signal, AbortSignal.timeout(120000)])
-      });
+      const context = [{ role: 'system', content: HINGLISH_PROMPT }, ...messages.map(({ role, content }) => ({ role, content }))];
+      let response;
+      if (localUrl && await waitForLocal(localUrl, disconnected.signal)) {
+        try {
+          response = await fetchImpl(localUrl + '/v1/chat/completions', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: 'local-qwen', max_tokens: 384, temperature: 0.4, repeat_penalty: 1.12, stream, messages: context }),
+            signal: AbortSignal.any([disconnected.signal, AbortSignal.timeout(180000)])
+          });
+        } catch { if (disconnected.signal.aborted) return; }
+        if (response && !response.ok) response = undefined;
+      }
+      if (!response) {
+        if (!env.OPENROUTER_API_KEY?.trim()) {
+          return json(res, 503, { error: localUrl ? 'Local model abhi available nahi hai. Thodi der baad try karo.' : 'Local model setup karo ya server ki .env mein OpenRouter key set karo.' });
+        }
+        if (models.some(model => !model.endsWith(':free'))) {
+          return json(res, 503, { error: 'Dono OpenRouter models free hone chahiye.' });
+        }
+        response = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY.trim()}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ models: [...new Set(models)], max_tokens: 1200, stream, messages: context }),
+          signal: AbortSignal.any([disconnected.signal, AbortSignal.timeout(120000)])
+        });
+      }
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           return json(res, 503, { error: 'Server ki OpenRouter key accept nahi hui. App owner ko key update karni hogi.' });
@@ -101,5 +115,10 @@ export function createServer({ env = process.env, fetchImpl = fetch } = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 3000);
-  createServer().listen(port, '0.0.0.0', () => console.log(`Hinglish chatbot is running at http://localhost:${port}`));
+  const local = startLocalModel();
+  const server = createServer({ localUrl: local.url });
+  server.listen(port, process.env.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1'), () => console.log(`Hinglish chatbot is running at http://localhost:${port}`));
+  const shutdown = () => { local.stop(); server.close(() => process.exit(0)); };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }
